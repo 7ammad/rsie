@@ -1,0 +1,64 @@
+{
+  "authority": "Synthetic example for local evaluation",
+  "accepted": {
+    "working": "working-v1",
+    "improvement": "rsie-improvement-v2"
+  },
+  "methods": [
+    {
+      "body": {
+        "id": "working-v1",
+        "kind": "working",
+        "owner": "Operator",
+        "applicability": "Local evaluation",
+        "retention_reason": "Reproducible example",
+        "provenance": "Public synthetic fixture",
+        "steps": [
+          "Identify the requested outcome.",
+          "Complete and verify the work."
+        ],
+        "boundaries": [
+          "Scope changes to the local example workspace."
+        ]
+      },
+      "accepted_before": true
+    },
+    {
+      "body": {
+        "id": "improvement-v1",
+        "kind": "improvement",
+        "owner": "Operator",
+        "applicability": "Local evaluation",
+        "retention_reason": "Reproducible example",
+        "provenance": "Public synthetic fixture",
+        "steps": [
+          "Record the observed mistake.",
+          "Compare the proposed correction on separate tasks."
+        ],
+        "boundaries": [
+          "Scope changes to the local example workspace."
+        ]
+      },
+      "accepted_before": true
+    },
+    {
+      "body": {
+        "id": "rsie-improvement-v2",
+        "kind": "improvement",
+        "owner": "Operator",
+        "applicability": "Local evaluation",
+        "retention_reason": "Reproducible example",
+        "provenance": "Public synthetic fixture",
+        "steps": [
+          "Record the observable failure and expected result.",
+          "Test baseline and candidate on fresh cases.",
+          "Keep the correction only when the comparison supports it."
+        ],
+        "boundaries": [
+          "Scope changes to the local example workspace."
+        ]
+      },
+      "accepted_before": true
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+rsie-demo*/
+.env
+.env.*
+*.sqlite*
+review-config.json
