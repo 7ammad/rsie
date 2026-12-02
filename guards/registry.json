@@ -1,0 +1,38 @@
+{
+ "about": "Mechanical guards for recurring owner corrections. A fix links ledger records by topic to a guard in pretooluse.py; closure.py closes it after close_after clean opportunities in a row and reopens it on an escape or a new real record on its topic. Set installed_at to the time the hook went live (guards/install.py does this); until then a fix reports not-installed.",
+ "fixes": [
+  {
+   "guard": "worktree-outside-project",
+   "title": "Worktrees go inside the project at .worktrees/, never beside it",
+   "topics": [
+    "worktree-outside-project"
+   ],
+   "layer": "mechanical block (PreToolUse on Bash and PowerShell)",
+   "installed_at": null,
+   "close_after": 5,
+   "why": "A rule given as text and broken the same day by several agents."
+  },
+  {
+   "guard": "lookup-before-change",
+   "title": "Look things up in the knowledge base before changing files or starting agents",
+   "topics": [
+    "lookup-before-change"
+   ],
+   "layer": "mechanical block once per session (PreToolUse on Edit, Write, NotebookEdit, Agent); off until RSIE_LOOKUP_PATTERN is set",
+   "installed_at": null,
+   "close_after": 5,
+   "why": "The most frequent behaviour in the author's cleaned ledger."
+  },
+  {
+   "guard": "reports-failure-instead-of-fixing",
+   "title": "Finish the work or name the blocker; do not hand back failed or half-fixed work",
+   "topics": [
+    "reports-failure-instead-of-fixing"
+   ],
+   "layer": "mechanical block once, then logged as a repeat (wrap_up recap and the closing message at Stop)",
+   "installed_at": null,
+   "close_after": 5,
+   "why": "The most frequent recent behaviour a hook can check after the one above."
+  }
+ ]
+}

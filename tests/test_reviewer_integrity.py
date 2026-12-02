@@ -191,6 +191,8 @@ class ReviewerIntegrityTests(unittest.TestCase):
             stdout = json.dumps(dict(type="turn.completed", usage=dict(input_tokens=10, output_tokens=2)))
             return subprocess.CompletedProcess(argv, 0, stdout=stdout, stderr="")
         with (patch.object(daily_review, "__file__", str(self.root / "daily_review.py")),
+              # Never read the real ~/.rsie: a reviewed fix there would start a trial inside this test.
+              patch.object(daily_review.Path, "home", return_value=self.root / "home"),
               patch.dict(os.environ), patch.object(daily_review, "reconcile", return_value=[]),
               patch.object(behavior_review.shutil, "which", side_effect=AssertionError("unexpected PATH lookup")),
               patch.object(behavior_review.subprocess, "run", side_effect=fake_subprocess) as runner):

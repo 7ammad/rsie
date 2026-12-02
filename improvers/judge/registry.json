@@ -1,0 +1,87 @@
+{
+ "about": "Judge versions for RSIE intake. active is used by the live harvest; every other version is kept as an alternative with its parent. Roll back by setting active to an earlier name. The measured numbers below come from the author's private hand-labelled holdout (77 real turns), which is not shipped; the shipped holdout is synthetic.",
+ "active": "v1",
+ "versions": [
+  {
+   "name": "v1",
+   "parent": null,
+   "model": "gpt-6.2-sol",
+   "effort": "medium",
+   "brief": "v1.txt",
+   "status": "active",
+   "created": "2026-12-01",
+   "note": "brief used for the 1 Dec regrade; fixture precision 0.872, recall 0.919",
+   "measured": {
+    "precision": 0.847,
+    "recall": 0.893,
+    "f1": 0.87,
+    "tp": 50,
+    "fp": 9,
+    "fn": 6,
+    "graded": 77,
+    "n": 77,
+    "tokens": 86178,
+    "seconds": 177.7
+   }
+  },
+  {
+   "name": "v2",
+   "parent": "v1",
+   "model": "gpt-6.2-sol",
+   "effort": "low",
+   "brief": "v2.txt",
+   "status": "archived",
+   "created": "2026-12-01",
+   "note": "adds instruction and venting tests aimed at the fixture false positives; low effort for cost",
+   "measured": {
+    "precision": 0.806,
+    "recall": 0.893,
+    "f1": 0.847,
+    "tp": 50,
+    "fp": 12,
+    "fn": 6,
+    "graded": 77,
+    "n": 77,
+    "tokens": 78119,
+    "seconds": 154.3
+   }
+  }
+ ],
+ "comparisons": [
+  {
+   "at": "2026-12-01T21:23:35",
+   "active": "v1",
+   "candidate": "v2",
+   "holdout": "holdout_surfaces.jsonl",
+   "results": {
+    "v1": {
+     "precision": 0.847,
+     "recall": 0.893,
+     "f1": 0.87,
+     "tp": 50,
+     "fp": 9,
+     "fn": 6,
+     "graded": 77,
+     "n": 77,
+     "tokens": 86178,
+     "seconds": 177.7
+    },
+    "v2": {
+     "precision": 0.806,
+     "recall": 0.893,
+     "f1": 0.847,
+     "tp": 50,
+     "fp": 12,
+     "fn": 6,
+     "graded": 77,
+     "n": 77,
+     "tokens": 78119,
+     "seconds": 154.3
+    }
+   },
+   "rule": "A candidate becomes active when its F1 is at least 0.02 above the active version, or when its F1 is within 0.01 of it and it uses at most 80% of the tokens.",
+   "promoted": false,
+   "why": "does not meet the promotion rule"
+  }
+ ]
+}

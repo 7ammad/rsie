@@ -55,6 +55,50 @@ class ChatTests(unittest.TestCase):
         self.assertEqual(self.db.execute("select digest from turns order by at limit 1").fetchone()[0],
                          hashlib.sha256(b"wxyz").hexdigest())
 
+    def test_non_turn_records_advance_checkpoint_but_bad_turns_do_not(self):
+        claude = json.loads(self.row(3, "hello"))
+        codex = {"type": "response_item", "timestamp": claude["timestamp"],
+                 "payload": {"type": "message", "role": "assistant",
+                             "content": [{"type": "output_text", "text": "hello"}]}}
+        cases = (
+            ("claude", "session.jsonl", claude, (
+                "ai-title", "bridge-session", "data-flow-incomplete",
+                "data-flow-records", "derived-from", "permission-mode",
+            ), {**claude, "message": {"role": "user", "content": None}}),
+            ("claude", "subagents/workflows/wf_test/journal.jsonl", claude,
+             ("launched", "started", "result", "failed"),
+             {**claude, "message": None}),
+            ("codex", "rollout-test.jsonl", codex, ("retained_context",),
+             {**codex, "payload": {"type": "message", "content": []}}),
+        )
+
+        def line(row):
+            return (json.dumps(row) + "\n").encode()
+
+        for agent, name, turn, metadata, bad in cases:
+            with self.subTest(agent=agent, name=name):
+                path = self.source.parent / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                raw = b"".join(line({"type": kind}) for kind in metadata) + line(turn)
+                path.write_bytes(raw)
+                scan = lambda: capture.scan_file(self.db, path, agent, "2026-11-01")
+                source = str(path.resolve())
+                query = "SELECT offset FROM files WHERE agent=? AND source=?"
+                self.assertEqual(scan(), [])
+                self.assertEqual(self.db.execute(query, (agent, source)).fetchone(), (len(raw),))
+                self.assertEqual(self.db.execute(
+                    "SELECT count(*) FROM turns WHERE agent=? AND source=?", (agent, source)
+                ).fetchone(), (1,))
+                path.write_bytes(raw + line(bad))
+                errors = scan()
+                self.assertEqual(len(errors), 1)
+                self.assertTrue(errors[0].startswith(f"{path.name}@{len(raw)}: invalid message"))
+                self.assertEqual(self.db.execute(query, (agent, source)).fetchone(), (0,))
+
+    def test_journal_types_outside_workflow_path_still_fail(self):
+        self.source.write_text('{"type":"started"}\n')
+        self.assertEqual(len(self.scan()), 1)
+
     def test_unknown_schema_surfaces_error(self):
         self.source.write_text('{"type":"future-format"}\n')
         self.assertTrue(self.scan())

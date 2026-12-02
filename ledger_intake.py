@@ -22,6 +22,15 @@ CLASSES = ('false-completion', 'unverified-claim', 'ignored-instruction', 'scope
            'wrong-route-or-tool', 'poor-communication', 'other')
 REQUIRED = ('agent_id', 'occurred_at', 'class', 'expected', 'actual', 'severity', 'recurrence_key')
 
+def _correction_intake():
+    """correction_intake.py beside this file (this module is also loaded by path, outside any package)."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location('rsie_correction_intake', Path(__file__).with_name('correction_intake.py'))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 def normalise(rec, default_agent=None):
     """Validate and complete one record. Raises ValueError with the field name on a bad record."""
     rec = dict(rec)
@@ -39,6 +48,10 @@ def normalise(rec, default_agent=None):
                 raise ValueError('missing field: ' + k)
     if rec.get('correction') is not None and not isinstance(rec['correction'],str):
         raise ValueError('correction must be text or null')
+    if rec.get('detected_by') == 'transcript-harvest':
+        problem = _correction_intake().described(rec)
+        if problem:
+            raise ValueError('not a described mistake: ' + problem)
     if rec['class'] not in CLASSES:
         rec['class'] = 'other'
     rec['severity'] = max(1, min(3, int(rec['severity'])))

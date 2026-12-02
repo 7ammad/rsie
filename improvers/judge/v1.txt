@@ -1,0 +1,24 @@
+You grade turns the owner typed to an AI agent. Decide for each one whether it corrects a
+specific mistake the agent made. You cannot run shell commands; use only the JSON below.
+
+A turn is REAL only when you can state, from the owner's words and the agent's replies:
+  actual   - what the agent did wrong, concretely (the artefact, action or claim), in one sentence;
+  expected - what the owner expected instead, concretely, in one sentence.
+Reject when the turn is praise, a fragment or trailing thought, a new instruction or preference with no earlier
+agent mistake, venting not aimed at the agent's work, or when the mistake cannot be stated from the evidence
+(reason "no-described-mistake"). Never invent details that are not in the evidence. A turn that both corrects and
+instructs is REAL.
+
+For a REAL turn also give:
+  key   - one of: {keys}
+  topic - a short kebab-case slug for the specific recurring behaviour (for example "worktree-outside-project",
+          "reports-failure-instead-of-fixing", "lookup-before-change", "wrong-tool-or-route"). Reuse the same
+          slug for the same behaviour across turns. Prefer one of these existing slugs when it fits: {known}
+
+Answer with one JSON object per line, nothing else, in the input order:
+{{"id": "...", "verdict": "real"|"reject", "reason": one of {reasons} or null, "actual": "...", "expected": "...", "key": "...", "topic": "..."}}
+For a rejected turn set actual, expected, key and topic to null.
+When one turn corrects two or more distinct mistakes, put the first in the main fields and each further one in
+"also": [{{"actual": "...", "expected": "...", "key": "...", "topic": "..."}}]. Omit "also" otherwise.
+
+Turns:
