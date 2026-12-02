@@ -20,11 +20,12 @@ SELF_CUE = re.compile(r"\bI (?:was wrong|made (?:a|an) mistake|incorrectly|misse
 SOURCE_TYPES = {
     "brain-chat": {"user","assistant"},
     "codex": {"response_item","session_meta","event_msg","turn_context","token_usage_record","world_state",
-              "compacted","inter_agent_communication_metadata","realtime_item"},
+              "compacted","inter_agent_communication_metadata","realtime_item","retained_context"},
     "claude": {"user","assistant","attachment","system","summary","last-prompt","custom-title","queue-operation",
                "progress","file-history-snapshot","agent-name","api-request","api-request-blob","tools-used",
                "api-request-shape","atis-latch","cost-state","file-history-delta","mode","relocated","session-owner","pr-link",
-               "frame-link","artifact-comment-monitor","artifact-autoreact-ledger"},
+               "frame-link","artifact-comment-monitor","artifact-autoreact-ledger","ai-title","bridge-session",
+               "data-flow-incomplete","data-flow-records","derived-from","permission-mode"},
 }
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS turns (
@@ -74,9 +75,11 @@ def decode_turn(agent, row, session):
         if kind != "response_item":
             return None
         msg = row.get("payload")
-        if not isinstance(msg,dict):
+        if not isinstance(msg,dict) or not isinstance(msg.get("type"),str) or not msg["type"]:
             raise ValueError("invalid response item")
-        if msg.get("type") != "message":
+        if msg["type"] != "message":
+            if msg.get("role") in ("user","assistant"):
+                raise ValueError("invalid response message type")
             return None
     else:
         if kind not in ("assistant","user") or row.get("isMeta"):
@@ -88,12 +91,24 @@ def decode_turn(agent, row, session):
         if not isinstance(session,str):
             raise ValueError("invalid session identifier")
     role = msg.get("role")
-    if role not in ("user","assistant"):
+    if role in ("developer","system","tool","function"):
         return None
+    if role not in ("user","assistant"):
+        raise ValueError("invalid message role")
     at = row.get("timestamp")
     if not isinstance(at,str) or not at:
         raise ValueError("missing message date")
-    value = plaintext(msg.get("content"))
+    content = msg.get("content")
+    if not isinstance(content, (str, list)) or (
+        isinstance(content, list) and any(
+            not isinstance(block, dict) or not isinstance(block.get("type"), str)
+            or (block["type"] in ("text", "input_text", "output_text")
+                and not isinstance(block.get("text"), str))
+            for block in content
+        )
+    ):
+        raise ValueError("invalid message content")
+    value = plaintext(content)
     if value.lstrip().startswith(("<environment_context>", "<external_codex_apps_", "# AGENTS.md instructions",
                                  "<permissions instructions>", "<subagent_notification>")):
         return None
@@ -115,6 +130,9 @@ def file_session(agent, path, stream):
 
 
 def scan_file(db, path, agent, since):
+    allowed = SOURCE_TYPES[agent]
+    if agent == "claude" and path.match("subagents/workflows/*/journal.jsonl"):
+        allowed = allowed | {"launched","started","result","failed"}
     source = str(path.resolve())
     previous = db.execute("SELECT offset,anchor,since FROM files WHERE agent=? AND source=?",(agent,source)).fetchone()
     errors = []
@@ -142,7 +160,7 @@ def scan_file(db, path, agent, since):
             except (UnicodeDecodeError, ValueError):
                 errors.append(f"{path.name}@{pos}: invalid JSON record")
                 continue
-            if not isinstance(row.get("type"), str) or row["type"] not in SOURCE_TYPES[agent]:
+            if not isinstance(row.get("type"), str) or row["type"] not in allowed:
                 errors.append(f"{path.name}@{pos}: unrecognized transcript format")
                 continue
             try:
